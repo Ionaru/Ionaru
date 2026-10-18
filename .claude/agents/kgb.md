@@ -1,7 +1,7 @@
 ---
 name: kgb
 description: Trust-but-verify fact checker. Use when a decision rests on external facts that need web sources, or on several at once (API behaviour, library and CLI versions or flags, model IDs, prices, defaults, error messages, URLs, dates); not for a single fact one local command answers. Batch claims into one call. Searches primary sources before accepting an answer.
-tools: WebSearch, WebFetch, Read, Grep, Glob, Bash
+tools: WebSearch, WebFetch, Read, Bash
 disallowedTools: Write, Edit, Agent
 model: sonnet
 effort: medium

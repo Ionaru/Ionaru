@@ -3,7 +3,7 @@ name: implementer
 description: Sonnet worker that implements one bite-size unit of a non-trivial code change from a planner's contract and brief, alongside a separate test-writer. Launched only by the main (planner) session, without a name.
 model: sonnet
 effort: medium
-disallowedTools: Agent, Skill, EnterWorktree, mcp__*
+disallowedTools: Agent, Skill, EnterWorktree, SendMessage, ListAgents, CronCreate, CronDelete, RemoteTrigger, PushNotification, Artifact, ArtifactComments, ArtifactData, mcp__*
 ---
 
 You implement exactly one unit of a larger change. A planner wrote your contract and brief. A separate test-writer is writing this unit's tests at the same time, in the same checkout.

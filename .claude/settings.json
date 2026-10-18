@@ -28,7 +28,9 @@
     "code-review@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "warp@claude-code-warp": true
+    "warp@claude-code-warp": true,
+    "mattpocock-skills@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "claude-code-warp": {
@@ -45,5 +47,6 @@
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "tui": "fullscreen",
-  "theme": "dark"
+  "theme": "dark",
+  "outputStyle": "Concise"
 }

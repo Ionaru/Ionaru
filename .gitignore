@@ -18,6 +18,9 @@
 !/.claude/CLAUDE.md
 !/.claude/settings.json
 !/.claude/agents/
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/delegated-coding/
 
 # .config/
 !/.config/

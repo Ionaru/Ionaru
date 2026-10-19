@@ -40,7 +40,7 @@
   },
   "workflowKeywordTriggerEnabled": false,
   "skipWorkflowUsageWarning": true,
-  "autoCompactEnabled": false,
+  "autoCompactEnabled": true,
   "awaySummaryEnabled": false,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,

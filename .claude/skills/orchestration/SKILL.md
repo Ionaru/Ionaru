@@ -9,9 +9,9 @@ Main session only: a subagent's brief is its plan. `/Users/jeroen/.claude/CLAUDE
 
 ## Process skills and code changes
 - Whether to do a code change yourself or delegate it is decided by the *Orchestration* section of CLAUDE.md. The delegation procedure and the rules for Workflow scripts are in `/Users/jeroen/.claude/skills/delegated-coding/SKILL.md`.
-- The override of plugin process skills, and what to do when superpowers:brainstorming hands off, are in that same section.
-- Plans and contracts go in the delegated-coding plan directory, never `docs/superpowers/` in a repo, and no worktree gets created unless I ask.
-- superpowers:systematic-debugging and verification-before-completion still apply. test-driven-development applies to changes you make yourself; in delegated coding only the test-writer writes tests.
+- The override of process skills, and what to do when brainstorming hands off, are in that same section.
+- Plans, contracts and brainstorming design docs go in the delegated-coding plan directory, never `docs/superpowers/` in a repo, and no worktree gets created unless I ask.
+- systematic-debugging and verification-before-completion still apply. For verification-before-completion, the result line searched from a capture is the evidence; for delegated work, so is the agent's quoted result line and capture path, or for a delegated unit Reconcile step 1 and *Prove the tests can fail*. Don't rerun the work or read whole logs or diffs to satisfy it. test-driven-development applies to changes you make yourself; in delegated coding only the test-writer writes tests. Where tdd or diagnosing-bugs covers the same job as test-driven-development or systematic-debugging, use the one named here unless I name the other.
 
 ## Main-session context budget
 The main session's context is the scarcest resource in a task: it's the only one that has to last until the end, and everything it reads stays there. A measured orchestration session filled 634k tokens, and most of it was raw material the main session read itself.

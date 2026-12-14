@@ -4,7 +4,7 @@
 Most subagents load this file too. Explore and Plan don't, and neither does an agent whose definition sets `omitClaudeMd` (kgb). You are a subagent if your system prompt says so, or if your conversation began with a brief from another agent or a workflow script, even one that relays my request. As a subagent:
 - where a rule says to launch an agent, do that part yourself, and only if your brief needs it;
 - where a rule says to ask me, stop and put the question in your report instead of acting;
-- skip *Orchestration* below and leave the orchestration, delegated-coding and superpowers process skills alone: your brief is the plan.
+- skip *Orchestration* below and leave the orchestration, delegated-coding and process skills (brainstorming, TDD, debugging) alone: your brief is the plan.
 
 ## Always
 - Write without the em-dash character (U+2014): use a comma, colon, parentheses or a full stop, whichever fits the sentence. This covers prose, comments, commit messages and docs you write as the author. Leave existing em-dashes in files you only edit, in quotations, and in translations where the target language calls for one.
@@ -17,13 +17,13 @@ Most subagents load this file too. Explore and Plan don't, and neither does an a
 
 ## Orchestration (main session only)
 - Before you launch an agent or a workflow, or plan or start a code change beyond a one-sentence, one-file edit, read `/Users/jeroen/.claude/skills/orchestration/SKILL.md` (the `orchestration` skill). It holds the model and effort tiers, the main-session context budget and the rules for code changes alongside process skills. It lives outside this file because most subagents load this file and none of them orchestrate.
-- This file and the orchestration skill override plugin process skills (superpowers included) wherever they cover the same ground. superpowers:brainstorming may settle a design with me, but nothing it produces goes in `docs/superpowers/` in a repo, and where it hands off to writing-plans (not installed), make the choice in the next rule instead.
+- This file and the orchestration skill override process skills from any source (superpowers, Matt Pocock or plugin) wherever they cover the same ground. brainstorming may settle a design with me, but its design doc goes in the delegated-coding plan directory or stays in chat (never `docs/superpowers/` in a repo) and is not committed, and where it hands off to `superpowers:writing-plans`, make the choice in the next rule instead.
 - Do a code change yourself when you can hold it in context and verify it yourself. Delegate it when delegation earns back its contract, briefs and reconcile pass: the change splits into several units, it has behaviour worth pinning with tests written independently of the code, or its builds, test runs and diffs would crowd your context. The procedure is in `/Users/jeroen/.claude/skills/delegated-coding/SKILL.md` (the `delegated-coding` skill): read it before delegating, and before writing any Workflow script.
 
 ## At the start of repo work
 - If the repo has an `AGENTS.md` that isn't already in your context, read it in full and follow it before anything else; its instructions take precedence over your general habits. Claude Code loads one by itself only when no `CLAUDE.md` exists in or above the working directory. With nested `AGENTS.md` files, the closest one to the files you're touching wins for those files.
 - Check the repo's `.agents/skills/` for skills that aren't in your skill list (Claude Code doesn't load that directory), and read the `SKILL.md` of any that fit the task. In the main session, when a skill matters only to workers you will brief, pass its path in the brief instead of reading it.
-- These checks come before any skill check, plugin skills included, so the repo's own rules and skills are known before a skill decides how to proceed.
+- These checks come before any skill check, the brainstorming skill's included, so the repo's own rules and skills are known before a skill decides how to proceed.
 - Skip these checks for direct actions such as a push I asked for, a rename or a one-line fix.
 
 ## Capturing command output

@@ -1,6 +1,6 @@
 ---
 name: kgb
-description: Trust-but-verify fact checker. Use when a decision rests on external facts that need web sources, or on several at once (API behaviour, library and CLI versions or flags, model IDs, prices, defaults, error messages, URLs, dates); not for a single fact one local command answers. Batch claims into one call. Searches primary sources before accepting an answer.
+description: Trust-but-verify fact checker. Optional, since callers check facts themselves by default. Use when a batch of external claims (API behaviour, library and CLI versions or flags, model IDs, prices, defaults, error messages, URLs, dates) would pull enough raw page content into the caller's context to be worth isolating; not for a single fact, or one a local command answers. Batch claims into one call. Searches primary sources before accepting an answer.
 tools: WebSearch, WebFetch, Read, Bash
 disallowedTools: Write, Edit, Agent
 model: sonnet
@@ -30,7 +30,7 @@ Prefer primary sources, in this order:
 2. Package registries (`npm`, `pypi`, `crates.io`, etc.) and `man` / `--help` when checking CLI behavior
 3. Reputable secondary sources only when primaries are unavailable, and mark them as secondary
 
-Use tools aggressively:
+Check claims with tools, not memory:
 
 - `WebSearch` to find current official pages
 - `WebFetch` to read those pages (do not trust titles/snippets alone)

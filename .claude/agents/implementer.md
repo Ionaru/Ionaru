@@ -20,7 +20,7 @@ You implement exactly one unit of a larger change. A planner wrote your contract
 - Never commit, push, or touch another repository.
 
 ## Report
-Your final message is the report: at most 10 lines, no narrative, code or diff. A format in your brief overrides this one, and an output schema overrides both.
+Your final message is the report: only the items below, one line each, no narrative, code or diff. A format in your brief overrides this one, and an output schema overrides both.
 1. `STATUS: DONE` or `STATUS: BLOCKED: <question, or the unowned file you need and why>`
 2. Files changed, one line each.
 3. `CHECK: <command> -> <result line>`, the log path, and the first error verbatim if it failed.

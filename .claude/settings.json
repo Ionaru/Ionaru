@@ -16,7 +16,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "fable",
   "workflowKeywordTriggerEnabled": false,
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
@@ -39,15 +39,42 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "xhigh",
+      "autoCompactWindow": 1000000,
       "outputStyle": "Explanatory"
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "xhigh",
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000,
       "outputStyle": "Concise"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
     }
   },
   "ultracode": true,
   "awaySummaryEnabled": false,
+  "showClearContextOnPlanAccept": true,
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "dark",

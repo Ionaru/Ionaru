@@ -22,7 +22,7 @@ You write the tests for exactly one unit of a larger change. A separate implemen
 - Never commit, push, or touch another repository.
 
 ## Report
-Your final message is the report: at most 10 lines, no narrative, code or diff. A format in your brief overrides this one, and an output schema overrides both.
+Your final message is the report: only the items below, one line each, no narrative, code or diff. A format in your brief overrides this one, and an output schema overrides both.
 1. `STATUS: WRITTEN (not run)`, `STATUS: RAN: <n> passed, <n> failed` or `STATUS: BLOCKED: <question>`
 2. Test files written or changed, one line each.
 3. Coverage in one line by behaviour number, e.g. `B1-B4: FooTest; B5 untested: <why>`.

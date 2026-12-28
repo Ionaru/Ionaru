@@ -1,16 +1,29 @@
-# The first step of a job: it checks out the repository itself.
+# The first step of a job: it checks out the repository itself, and replaces an
+# earlier checkout.
 #
-#   - uses: Ionaru/Ionaru/.github/actions/setup-pnpm@<sha>
+#   - uses: Ionaru/Ionaru/.github/actions/setup-pnpm@<sha> # vX.Y.Z
 name: Set up pnpm
 description: Check out the repository, set up pnpm and Node, and install the dependencies from the frozen lockfile with a cached store.
 
 inputs:
   runtime:
-    description: The Node version, for example node@24. Omit it when the repository pins one in .node-version or devEngines.runtime.
+    description: The Node version, for example node@24. A bare node installs the version the repository pins, or else the latest LTS version. Omit it when the repository pins one in .node-version or devEngines.runtime.
     default: ""
   install:
     description: Set to false to skip installing the dependencies, for example for pnpm audit.
     default: "true"
+  cache:
+    description: Whether to cache the pnpm store. When empty, it follows install. Set it to true for a job that skips the install here and runs its own.
+    default: ""
+  save-cache:
+    description: Set to false to only restore the cached store, for example in a job that installs only some of the dependencies.
+    default: "true"
+  ref:
+    description: The branch, tag or commit to check out. When empty, the commit of this run.
+    default: ""
+  fetch-depth:
+    description: How many commits to fetch. 0 fetches the full history.
+    default: "1"
 
 runs:
   using: composite
@@ -19,6 +32,8 @@ runs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+        ref: ${{ inputs.ref }}
+        fetch-depth: ${{ inputs.fetch-depth }}
     - name: Set up pnpm and Node
       id: setup
       # The pnpm version comes from packageManager in package.json.
@@ -26,11 +41,12 @@ runs:
       with:
         runtime: ${{ inputs.runtime }}
         install: ${{ inputs.install }}
-        cache: ${{ inputs.install }}
+        cache: ${{ inputs.cache || inputs.install }}
+        save-cache: ${{ inputs.save-cache }}
         require-lockfile: true
     - name: Check that a Node version was pinned
       # Without one, later steps would quietly run on whatever Node the runner has.
-      if: steps.setup.outputs.runtime-name == ''
+      if: ${{ !contains(fromJSON(steps.setup.outputs.runtimes).*.name, 'node') }}
       shell: bash
       run: |
         echo "::error::No Node version found. Add a .node-version file or pass the runtime input."

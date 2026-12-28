@@ -1,7 +1,8 @@
 # Works out the commit being built. `short` is git's own short SHA, for image tags.
+# The calling job needs at least `contents: read`.
 #
 #   revision:
-#     uses: Ionaru/Ionaru/.github/workflows/revision.yaml@<sha>
+#     uses: Ionaru/Ionaru/.github/workflows/revision.yaml@<sha> # vX.Y.Z
 #
 # Then read needs.revision.outputs.short.
 name: Revision

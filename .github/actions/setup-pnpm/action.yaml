@@ -1,0 +1,37 @@
+# The first step of a job: it checks out the repository itself.
+#
+#   - uses: Ionaru/Ionaru/.github/actions/setup-pnpm@<sha>
+name: Set up pnpm
+description: Check out the repository, set up pnpm and Node, and install the dependencies from the frozen lockfile with a cached store.
+
+inputs:
+  runtime:
+    description: The Node version, for example node@24. Omit it when the repository pins one in .node-version or devEngines.runtime.
+    default: ""
+  install:
+    description: Set to false to skip installing the dependencies, for example for pnpm audit.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Check out
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Set up pnpm and Node
+      id: setup
+      # The pnpm version comes from packageManager in package.json.
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      with:
+        runtime: ${{ inputs.runtime }}
+        install: ${{ inputs.install }}
+        cache: ${{ inputs.install }}
+        require-lockfile: true
+    - name: Check that a Node version was pinned
+      # Without one, later steps would quietly run on whatever Node the runner has.
+      if: steps.setup.outputs.runtime-name == ''
+      shell: bash
+      run: |
+        echo "::error::No Node version found. Add a .node-version file or pass the runtime input."
+        exit 1

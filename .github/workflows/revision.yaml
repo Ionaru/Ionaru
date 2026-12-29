@@ -1,0 +1,34 @@
+# Works out the commit being built. `short` is git's own short SHA, for image tags.
+# The calling job needs at least `contents: read`.
+#
+#   revision:
+#     uses: Ionaru/Ionaru/.github/workflows/revision.yaml@<sha> # vX.Y.Z
+#
+# Then read needs.revision.outputs.short.
+name: Revision
+
+on:
+  workflow_call:
+    outputs:
+      short:
+        description: The short commit SHA.
+        value: ${{ jobs.revision.outputs.short }}
+
+permissions:
+  contents: read
+
+jobs:
+  revision:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      short: ${{ steps.revision.outputs.short }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Work out the revision
+        id: revision
+        shell: bash
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,221 @@
+# Deploys a Compose stack to a Linux box over SSH. The box holds a clone of the
+# calling repository, and an env file with the stack's configuration. It also
+# needs flock, GNU sed and GNU tail.
+#
+# The calling job keeps its own `environment`, `concurrency` and
+# `timeout-minutes`. The last one limits the job, not the work on the box: a
+# stack that is being started there carries on.
+#
+# Set `concurrency` on the whole workflow for main, not only on the deploy job.
+# Otherwise the older of two quick pushes can deploy last and roll the box back.
+#
+# In the Compose file:
+#   - A one-shot service must be a `service_completed_successfully` dependency of
+#     another service. Otherwise Compose can fail the deploy when it exits, even
+#     with exit code 0.
+#   - A service is not recreated when only a file it bind-mounts from the clone
+#     changed.
+#
+#   - uses: Ionaru/Ionaru/.github/actions/deploy-compose@<sha> # vX.Y.Z
+#     with:
+#       host: ${{ secrets.DEPLOY_HOST }}
+#       username: ${{ secrets.DEPLOY_USER }}
+#       key: ${{ secrets.DEPLOY_KEY }}
+#       fingerprint: ${{ vars.DEPLOY_FINGERPRINT }}
+#       path: ${{ secrets.DEPLOY_PATH }}
+#       project: planechase
+#       compose-file: deploy/compose.yaml
+#       tag: ${{ needs.revision.outputs.short }}
+#       tag-variable: PLANECHASE_GIT_REVISION
+name: Deploy a Compose stack
+description: Check out the commit on the box, pull its images, start the stack, check that it stays up, and remove the other tags of its images.
+
+inputs:
+  host:
+    description: The SSH host.
+    required: true
+  username:
+    description: The SSH user.
+    required: true
+  key:
+    description: The SSH private key.
+    required: true
+  fingerprint:
+    description: The SHA256 fingerprint of the box's SSH host key, as shown by ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub. When the box has several keys, use the ECDSA key, or else the RSA key. When empty, any host key is accepted.
+    default: ""
+  path:
+    description: The absolute path of the clone on the box.
+    required: true
+  project:
+    description: The Compose project name. It must match the running stack, or Compose starts a second one with empty volumes.
+    required: true
+  tag:
+    description: The image tag to deploy. It must be built from this run's commit, because that is the commit the box checks out.
+    required: true
+  tag-variable:
+    description: The variable the Compose file reads the image tag from, for example ASYS_GIT_REVISION.
+    required: true
+  compose-file:
+    description: The Compose file, relative to path. When empty, Compose looks for it itself and also loads an override file next to it. When set, only this file is loaded.
+    default: ""
+  env-file:
+    description: The env file, relative to path. The tag is saved in it, so a service that loads it through env_file is recreated on every deploy. Put values with special characters in single quotes, or Compose may print them in an error message.
+    default: .env
+  wait-timeout:
+    description: How many seconds each dependency step may take to become healthy. A chain of dependencies can take several times this.
+    default: "300"
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy over SSH
+      # The SHA pins only the action. It downloads the drone-ssh program at run
+      # time, without a checksum.
+      uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+      env:
+        DEPLOY_PATH: ${{ inputs.path }}
+        DEPLOY_SHA: ${{ github.sha }}
+        DEPLOY_PROJECT: ${{ inputs.project }}
+        DEPLOY_TAG: ${{ inputs.tag }}
+        DEPLOY_TAG_VARIABLE: ${{ inputs.tag-variable }}
+        DEPLOY_COMPOSE_FILE: ${{ inputs.compose-file }}
+        DEPLOY_ENV_FILE: ${{ inputs.env-file }}
+        DEPLOY_WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+      with:
+        host: ${{ inputs.host }}
+        username: ${{ inputs.username }}
+        key: ${{ inputs.key }}
+        fingerprint: ${{ inputs.fingerprint }}
+        envs: DEPLOY_PATH,DEPLOY_SHA,DEPLOY_PROJECT,DEPLOY_TAG,DEPLOY_TAG_VARIABLE,DEPLOY_COMPOSE_FILE,DEPLOY_ENV_FILE,DEPLOY_WAIT_TIMEOUT
+        # Longer than any deploy. Like the calling job's timeout-minutes, it ends the
+        # connection, not the command that is running on the box.
+        command_timeout: 2h
+        script: |
+          set -eu
+
+          # An unset secret arrives empty, and `cd ""` would stay in the home directory.
+          : "${DEPLOY_PATH:?}" "${DEPLOY_SHA:?}" "${DEPLOY_PROJECT:?}" "${DEPLOY_TAG:?}" "${DEPLOY_TAG_VARIABLE:?}"
+          cd "$DEPLOY_PATH"
+
+          # A deploy can outlive its job, so the next one may arrive while it is still
+          # busy in this clone.
+          exec 9> .git/deploy.lock
+          if ! flock -w "$DEPLOY_WAIT_TIMEOUT" 9; then
+            echo "Another deploy is still running on the box" >&2
+            exit 1
+          fi
+
+          if [ ! -f "$DEPLOY_ENV_FILE" ]; then
+            echo "$DEPLOY_ENV_FILE does not exist on the box" >&2
+            exit 1
+          fi
+
+          git fetch --prune origin
+
+          # Only a warning: rerunning an old run is also the way to roll back.
+          if [ "$(git rev-parse HEAD)" != "$DEPLOY_SHA" ] && git merge-base --is-ancestor "$DEPLOY_SHA" HEAD; then
+            echo "::warning::$DEPLOY_SHA is older than the commit on the box, so this deploy is a rollback"
+          fi
+
+          # The compose file on the box and the images come from the same commit.
+          git checkout --quiet --force "$DEPLOY_SHA"
+
+          # This wins over the tag in the env file, which still names the running
+          # version until the new images are on the box.
+          export "$DEPLOY_TAG_VARIABLE=$DEPLOY_TAG"
+
+          # An explicit --file would stop Compose from loading an override file.
+          compose() {
+            docker compose \
+              --project-name "$DEPLOY_PROJECT" \
+              --env-file "$DEPLOY_ENV_FILE" \
+              ${DEPLOY_COMPOSE_FILE:+--file "$DEPLOY_COMPOSE_FILE"} \
+              "$@"
+          }
+
+          # This stack's own images: the ones that carry the deployed tag. A separate
+          # assignment, so that an invalid Compose file stops the script.
+          all_images="$(compose config --images)"
+          images="$(printf '%s\n' "$all_images" | grep ":${DEPLOY_TAG}\$" | sort -u || true)"
+          if [ -z "$images" ]; then
+            echo "No image in ${DEPLOY_COMPOSE_FILE:-the Compose file} uses $DEPLOY_TAG_VARIABLE" >&2
+            exit 1
+          fi
+
+          compose pull
+
+          # Keep the deployed tag in the env file, so a docker compose command typed
+          # on the box uses the deployed images too, not an old :latest. When the
+          # Compose file is in a subdirectory, that command needs --env-file.
+          if grep -q "^${DEPLOY_TAG_VARIABLE}=" "$DEPLOY_ENV_FILE"; then
+            sed -i --follow-symlinks "s|^${DEPLOY_TAG_VARIABLE}=.*|${DEPLOY_TAG_VARIABLE}=${DEPLOY_TAG}|" "$DEPLOY_ENV_FILE"
+          else
+            # The leading newline keeps a last line without one intact.
+            printf '\n%s=%s\n' "$DEPLOY_TAG_VARIABLE" "$DEPLOY_TAG" >> "$DEPLOY_ENV_FILE"
+          fi
+
+          # The Actions logs of a public repository are public, so the containers'
+          # logs are printed only when something failed, and only from this deploy on.
+          # ssh-action stops reading at a line over 64 KiB, so cut long lines.
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fail() {
+            echo "$1" >&2
+            compose ps --all
+            compose logs --no-color --tail=200 --since "$started" 2>&1 | cut -c1-4000
+            exit 1
+          }
+
+          # When the job is cancelled or the connection drops, Compose dies on its next
+          # progress line, possibly between removing the old container and starting the
+          # new one. So it writes to a file, and only tail writes to the connection.
+          up_log="$(mktemp)"
+          compose up --detach --pull=never --no-build --remove-orphans \
+            --wait --wait-timeout "$DEPLOY_WAIT_TIMEOUT" > "$up_log" 2>&1 &
+          up_pid=$!
+          tail -n +1 -f --pid="$up_pid" "$up_log" &
+          tail_pid=$!
+          up_status=0
+          wait "$up_pid" || up_status=$?
+          wait "$tail_pid" || true
+          rm -f "$up_log"
+          [ "$up_status" -eq 0 ] || fail "The stack did not come up"
+
+          # --wait only proves that a container without a health check started, and
+          # that one with a health check was healthy once. Watch the ones that are not
+          # healthy now for 20 seconds. RestartCount covers the container's whole life,
+          # so compare it with the count from before.
+          watched=""
+          # Name the services, to leave out containers of an inactive profile.
+          services="$(compose config --services)"
+          # shellcheck disable=SC2086 # one argument per service
+          containers="$(compose ps --all --quiet $services)"
+          for container in $containers; do
+            state="$(docker inspect --format '{{if eq (index .Config.Labels "com.docker.compose.oneoff") "True"}}oneoff{{else}}{{.State.Status}}:{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.ExitCode}}{{end}}{{end}}' "$container")"
+            case "$state" in
+              # Left over from docker compose run, still healthy after --wait, or a
+              # one-shot that finished.
+              oneoff | running:healthy | exited:0) ;;
+              *) watched="$watched $container=$(docker inspect --format '{{.RestartCount}}' "$container")" ;;
+            esac
+          done
+          if [ -n "$watched" ]; then
+            sleep 20
+            for entry in $watched; do
+              now="$(docker inspect --format '{{.State.Status}}:{{.State.ExitCode}}{{if .State.Health}}:{{.State.Health.Status}}{{end}}={{.RestartCount}}' "${entry%=*}")"
+              case "$now" in
+                "running:0=${entry#*=}" | "running:0:healthy=${entry#*=}" | exited:0*) ;;
+                *) fail "$(docker inspect --format '{{.Name}}' "${entry%=*}") does not stay up: status=${now%=*} restarts=${entry#*=}->${now#*=}" ;;
+              esac
+            done
+          fi
+          compose ps --all
+
+          # Remove every other tag of this stack's image repositories, so stacks on
+          # one box must not share a repository. A docker system prune would delete
+          # the images of all other stacks.
+          for image in $images; do
+            repository="${image%:*}"
+            docker image ls --format '{{.Repository}}:{{.Tag}}' --filter "reference=${repository}" \
+              | grep -vxF "$image" \
+              | xargs -r docker image rm --force || true
+          done

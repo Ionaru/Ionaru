@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Audit dependencies
         run: npm audit --omit=dev
 
@@ -70,7 +70,7 @@ jobs:
       - name: Update npm
         run: npm i -g npm@latest
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install packages
         run: npm ci
       - name: Test
@@ -96,7 +96,7 @@ jobs:
         with:
           deno-version: lts
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install packages
         run: deno install
       - name: Test
@@ -122,7 +122,7 @@ jobs:
         with:
           bun-version: latest
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install packages
         run: bun install
       - name: Test
@@ -146,7 +146,7 @@ jobs:
           node-version: lts/*
       - name: Update npm
         run: npm i -g npm@latest
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install packages
         run: npm ci
       - name: Deploy @latest version to npm
